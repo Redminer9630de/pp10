@@ -28,8 +28,16 @@ const state = {
   cpu: 23,
   ram: 61,
   disk: 48,
-  updates: 3,
+  updates: [
+    { name: 'security-core', version: '2.4.1', description: 'Sicherheitskorrekturen', status: 'Verfügbar' },
+    { name: 'network-service', version: '1.8.3', description: 'Netzwerkdienst-Verbesserungen', status: 'Verfügbar' },
+    { name: 'web-server', version: '4.2.0', description: 'Webserver-Aktualisierung', status: 'Verfügbar' },
+  ],
 }
+
+const esc = (s: string) => s.replace(/[&<>"']/g, c => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+})[c]!)
 
 export function getSimulationUsers() {
   return state.users.map(user => ({ ...user }))
@@ -47,9 +55,11 @@ export function renderTaskApp(id: TaskAppId): string {
         ${button('add-user', '+ Benutzer anlegen')}
         ${state.users.map((u, i) => `
           <div class="sim-service">
-            <span><strong>${u.name}</strong><small>${u.role}</small></span>
-            <span>${u.active ? 'Aktiv' : 'Deaktiviert'}</span>
+            <span><strong>${esc(u.name)}</strong><small>${esc(u.role)}</small></span>
+            <span class="${u.active ? 'online' : 'offline'}">${u.active ? 'Aktiv' : 'Deaktiviert'}</span>
             ${button('toggle-user', u.active ? 'Deaktivieren' : 'Aktivieren', i)}
+            ${button('rename-user', 'Umbenennen', i)}
+            ${button('delete-user', 'Löschen', i)}
           </div>`).join('')}
       </div>`
 
@@ -58,11 +68,12 @@ export function renderTaskApp(id: TaskAppId): string {
         <h2>Netzwerkverwaltung</h2>
         <p>Simulierte Netzwerkkarte: Ethernet 1</p>
         <div class="sim-form-grid">
-          <label>IPv4-Adresse<input id="sim-ip" value="${state.ip}"></label>
-          <label>DNS-Server<input id="sim-dns" value="${state.dns}"></label>
-          <label>Gateway<input id="sim-gateway" value="${state.gateway}"></label>
+          <label>IPv4-Adresse<input id="sim-ip" value="${esc(state.ip)}"></label>
+          <label>DNS-Server<input id="sim-dns" value="${esc(state.dns)}"></label>
+          <label>Gateway<input id="sim-gateway" value="${esc(state.gateway)}"></label>
         </div>
         ${button('save-network', 'Einstellungen übernehmen')}
+        <div class="sim-service"><strong>Verbindung</strong><span class="online">Verbunden</span></div>
       </div>`
 
     case 'services':
@@ -70,7 +81,7 @@ export function renderTaskApp(id: TaskAppId): string {
         <h2>Diensteverwaltung</h2>
         ${state.services.map((s, i) => `
           <div class="sim-service">
-            <strong>${s.name}</strong>
+            <strong>${esc(s.name)}</strong>
             <span class="${s.active ? 'online' : 'offline'}">${s.active ? 'Aktiv' : 'Gestoppt'}</span>
             ${button('toggle-service', s.active ? 'Stoppen' : 'Starten', i)}
           </div>`).join('')}
@@ -80,17 +91,19 @@ export function renderTaskApp(id: TaskAppId): string {
       return `<div class="sim-page">
         <h2>Ereignisanzeige</h2>
         ${button('refresh-events', 'Aktualisieren')}
-        <div class="sim-log">${state.events.map(e => `<p>${e}</p>`).join('')}</div>
+        <div class="sim-log">${state.events.map(e => `<p>${esc(e)}</p>`).join('')}</div>
       </div>`
 
     case 'backups':
       return `<div class="sim-page">
         <h2>Sicherungen</h2>
+        <p>${state.backups.length} gespeicherte Sicherung(en)</p>
         ${button('create-backup', '+ Sicherung erstellen')}
         ${state.backups.map((b, i) => `
           <div class="sim-service">
-            <strong>${b}</strong>
+            <strong>${esc(b)}</strong>
             ${button('restore-backup', 'Wiederherstellen', i)}
+            ${button('delete-backup', 'Löschen', i)}
           </div>`).join('')}
       </div>`
 
@@ -99,8 +112,8 @@ export function renderTaskApp(id: TaskAppId): string {
         <h2>IT-Service-Desk</h2>
         ${state.tickets.map((t, i) => `
           <div class="sim-service">
-            <span><strong>${t.id}</strong><small>${t.title}</small></span>
-            <span>${t.status}</span>
+            <span><strong>${esc(t.id)}</strong><small>${esc(t.title)}</small></span>
+            <span>${esc(t.status)}</span>
             ${button('next-ticket', 'Status ändern', i)}
           </div>`).join('')}
       </div>`
@@ -108,8 +121,8 @@ export function renderTaskApp(id: TaskAppId): string {
     case 'monitoring':
       return `<div class="sim-page">
         <h2>Systemüberwachung</h2>
-        ${button('refresh-monitor', 'Messwerte aktualisieren')}
-        ${[['CPU', state.cpu], ['RAM', state.ram], ['Datenträger', state.disk]]
+        <p>Live-Simulation · Aktualisierung alle 2,5 Sekunden</p>
+        ${[['CPU-Auslastung', state.cpu], ['Arbeitsspeicher', state.ram], ['Datenträger', state.disk]]
           .map(([name, value]) => `
             <div class="sim-metric">
               <div><span>${name}</span><strong>${value}%</strong></div>
@@ -120,8 +133,15 @@ export function renderTaskApp(id: TaskAppId): string {
     case 'updates':
       return `<div class="sim-page">
         <h2>Systemupdates</h2>
-        <p>${state.updates} verfügbare Updates</p>
-        ${button('install-updates', state.updates ? 'Updates installieren' : 'System ist aktuell')}
+        <p>${state.updates.filter(u => u.status === 'Verfügbar').length} verfügbare Updates</p>
+        ${state.updates.map((u, i) => `
+          <div class="sim-service">
+            <span><strong>${esc(u.name)} (${esc(u.version)})</strong><small>${esc(u.description)}</small></span>
+            <span class="${u.status === 'Installiert' ? 'online' : u.status === 'Abgelehnt' ? 'offline' : ''}">${u.status}</span>
+            ${u.status === 'Verfügbar'
+              ? `${button('install-update', 'Installieren', i)}${button('reject-update', 'Ablehnen', i)}`
+              : ''}
+          </div>`).join('')}
       </div>`
   }
 }
@@ -129,7 +149,7 @@ export function renderTaskApp(id: TaskAppId): string {
 export function handleTaskAction(
   action: string,
   index: number,
-  fields: { ip: string; dns: string; gateway: string },
+  fields: { ip: string; dns: string; gateway: string; name?: string },
 ): string {
   switch (action) {
     case 'add-user': {
@@ -142,6 +162,23 @@ export function handleTaskAction(
       if (!user) return ''
       user.active = !user.active
       return `Benutzer ${user.name}: ${user.active ? 'aktiviert' : 'deaktiviert'}`
+    }
+    case 'rename-user': {
+      const user = state.users[index]
+      const name = fields.name?.trim()
+      if (!user || !name) return ''
+      if (state.users.some((u, i) => i !== index && u.name.toLowerCase() === name.toLowerCase()))
+        return 'Dieser Benutzername ist bereits vergeben'
+      const old = user.name
+      user.name = name
+      return `Benutzer ${old} wurde in ${name} umbenannt`
+    }
+    case 'delete-user': {
+      const user = state.users[index]
+      if (!user) return ''
+      if (user.role === 'Administratoren') return 'Das Administratorkonto kann nicht gelöscht werden'
+      state.users.splice(index, 1)
+      return `Benutzer ${user.name} gelöscht`
     }
     case 'save-network':
       if (!fields.ip || !fields.dns || !fields.gateway) return 'Netzwerkdaten fehlen'
@@ -167,6 +204,12 @@ export function handleTaskAction(
       state.events.unshift(`[INFO] Wiederherstellung simuliert: ${backup}`)
       return `Wiederherstellung durchgeführt: ${backup}`
     }
+    case 'delete-backup': {
+      const backup = state.backups[index]
+      if (!backup) return ''
+      state.backups.splice(index, 1)
+      return `Sicherung gelöscht: ${backup}`
+    }
     case 'next-ticket': {
       const ticket = state.tickets[index]
       if (!ticket) return ''
@@ -174,13 +217,24 @@ export function handleTaskAction(
       return `${ticket.id}: ${ticket.status}`
     }
     case 'refresh-monitor':
-      state.cpu = 15 + Math.floor(Math.random() * 35)
-      state.ram = 45 + Math.floor(Math.random() * 30)
-      state.disk = Math.min(95, state.disk + 1)
+      state.cpu = Math.max(4, Math.min(95, state.cpu + Math.floor(Math.random() * 17) - 8))
+      state.ram = Math.max(30, Math.min(90, state.ram + Math.floor(Math.random() * 9) - 4))
+      state.disk = Math.min(95, state.disk + (Math.random() > 0.96 ? 1 : 0))
       return 'Messwerte aktualisiert'
-    case 'install-updates':
-      state.updates = 0
-      return 'Updates installiert'
+    case 'install-update': {
+      const update = state.updates[index]
+      if (!update || update.status !== 'Verfügbar') return ''
+      update.status = 'Installiert'
+      state.events.unshift(`[INFO] Update installiert: ${update.name} ${update.version}`)
+      return `${update.name} erfolgreich installiert`
+    }
+    case 'reject-update': {
+      const update = state.updates[index]
+      if (!update || update.status !== 'Verfügbar') return ''
+      update.status = 'Abgelehnt'
+      state.events.unshift(`[WARN] Update zurückgestellt: ${update.name}`)
+      return `${update.name} wurde zurückgestellt`
+    }
     default:
       return ''
   }
