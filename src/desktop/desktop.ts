@@ -1,6 +1,6 @@
 import { appIcon } from '../icons/app-icons'
 import './desktop.css'
-import { renderTaskApp, handleTaskAction, getSimulationUsers, type TaskAppId } from './task-apps'
+import { renderTaskApp, handleTaskAction, getSimulationUsers, getSimulationNetwork, type TaskAppId } from './task-apps'
 import { renderTaskList, revealTaskHint } from '../tasks/task-manager'
 
 type AppId = 'files' | 'terminal' | 'settings' | 'trash' | TaskAppId
@@ -926,7 +926,6 @@ export function renderDesktop(
 
     const win = target.closest<HTMLElement>('.os-window')
     if (win) {
-      const id = win.dataset.id as AppId
       showContextMenu(event.clientX, event.clientY, [
         { label: 'Minimieren', action: () => win.classList.add('minimized') },
         { label: 'Maximieren / Wiederherstellen', action: () => {
