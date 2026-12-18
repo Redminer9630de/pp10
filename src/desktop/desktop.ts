@@ -1,6 +1,6 @@
 import { appIcon } from '../icons/app-icons'
 import './desktop.css'
-import { renderTaskApp, handleTaskAction, type TaskAppId } from './task-apps'
+import { renderTaskApp, handleTaskAction, getSimulationUsers, type TaskAppId } from './task-apps'
 import { renderTaskList, revealTaskHint } from '../tasks/task-manager'
 
 type AppId = 'files' | 'terminal' | 'settings' | 'trash' | TaskAppId
@@ -69,7 +69,9 @@ const virtualFolders: Record<string, VirtualFile[]> = {
   network: [
     { name: 'NW-SRV-01', kind: 'folder', size: 'Server', target: 'system' },
     { name: 'NW-DC-01', kind: 'folder', size: 'Server', target: 'system' },
+    { name: 'Benutzerkonten', kind: 'folder', size: 'Freigabe', target: 'network-users' },
   ],
+  'network-users': [],
 }
 
 const folderLabels: Record<string, string> = {
@@ -80,6 +82,7 @@ const folderLabels: Record<string, string> = {
   downloads: 'Downloads',
   system: 'System (C:)',
   network: 'Netzwerk',
+  'network-users': 'Netzwerk / Benutzerkonten',
 }
 
 const virtualFileContents: Record<string, string> = {
@@ -95,7 +98,13 @@ const virtualFileContents: Record<string, string> = {
 
 function renderFileManager(folder: string, user: string): string {
   const current = folderLabels[folder] ? folder : 'home'
-  const items = virtualFolders[current] ?? []
+  const items: VirtualFile[] = current === 'network-users'
+    ? getSimulationUsers().map(user => ({
+        name: `${user.name}.account`,
+        kind: 'file' as const,
+        size: user.active ? 'Aktiv' : 'Deaktiviert',
+      }))
+    : (virtualFolders[current] ?? [])
   const rows = items.map(item => {
     const isFolder = item.kind === 'folder'
     const icon = appIcon(isFolder ? 'folder' : 'file')
@@ -126,6 +135,8 @@ function renderFileManager(folder: string, user: string): string {
           <button class="file-back" aria-label="Zurück">‹</button>
           <button class="file-forward" aria-label="Vorwärts">›</button>
           <span class="file-path">${appIcon('home')} Dieser PC / ${escapeHtml(folderLabels[current])}</span>
+          <input class="file-search" type="search" placeholder="Suchen"
+            aria-label="Diesen Ordner durchsuchen">
         </div>
         <div class="file-table">
           <div class="file-table-head"><span>Name</span><span>Typ</span><span>Größe</span></div>
@@ -373,14 +384,29 @@ export function renderDesktop(
     }
   }
 
-  function openApp(id: AppId) {
+  function updateTaskbarState(id: AppId, active: boolean) {
+    const pinned = root.querySelector<HTMLElement>(`.taskbar-apps [data-app="${id}"]`)
+    const windowButton = root.querySelector<HTMLElement>(`.taskbar-window[data-id="${id}"]`)
+    ;[pinned, windowButton].forEach(button =>
+      button?.classList.toggle('active', active)
+    )
+  }
+
+  function openApp(id: AppId, toggleExisting = false) {
     closeMenu()
     closeContextMenu()
 
     const existing = layer.querySelector<HTMLElement>(`.os-window[data-id="${id}"]`)
     if (existing) {
-      existing.classList.remove('minimized')
-      existing.style.zIndex = String(++zIndex)
+      const isFocused = existing.style.zIndex === String(zIndex)
+      if (toggleExisting && !existing.classList.contains('minimized') && isFocused) {
+        existing.classList.add('minimized')
+        updateTaskbarState(id, false)
+      } else {
+        existing.classList.remove('minimized')
+        existing.style.zIndex = String(++zIndex)
+        updateTaskbarState(id, true)
+      }
       return
     }
 
@@ -414,22 +440,32 @@ export function renderDesktop(
 
     win.addEventListener('pointerdown', () => {
       win.style.zIndex = String(++zIndex)
+      updateTaskbarState(id, true)
+      root.querySelectorAll('.taskbar-window, .taskbar-apps [data-app]').forEach(button => {
+        if (button !== root.querySelector(`.taskbar-apps [data-app="${id}"]`) &&
+            button !== root.querySelector(`.taskbar-window[data-id="${id}"]`)) {
+          button.classList.remove('active')
+        }
+      })
     })
 
     win.querySelector('.close')?.addEventListener('click', () => {
       win.remove()
       root.querySelector(`.taskbar-window[data-id="${id}"]`)?.remove()
+      updateTaskbarState(id, false)
     })
 
     win.querySelector('.minimize')?.addEventListener('click', () => {
       win.classList.add('minimized')
+      updateTaskbarState(id, false)
     })
 
     const maximize = win.querySelector<HTMLButtonElement>('.maximize')!
     maximize.addEventListener('click', () => {
       const active = win.classList.toggle('maximized')
-      maximize.textContent = active ? '❐' : '□'
+      maximize.innerHTML = appIcon(active ? 'restore' : 'maximize')
     })
+    updateTaskbarState(id, true)
 
     const content = win.querySelector<HTMLElement>('.window-content')!
     let fileHistory = ['home']
@@ -444,6 +480,31 @@ export function renderDesktop(
       }
       content.innerHTML = renderFileManager(folder, username)
     }
+
+    content.addEventListener('input', event => {
+      if (id !== 'files') return
+      const target = event.target
+      if (!(target instanceof HTMLInputElement) || !target.classList.contains('file-search')) return
+
+      const query = target.value.trim().toLocaleLowerCase('de-DE')
+      const rows = [...content.querySelectorAll<HTMLElement>('.file-item')]
+      let visible = 0
+
+      rows.forEach(row => {
+        const match = row.textContent?.toLocaleLowerCase('de-DE').includes(query) ?? false
+        row.hidden = !match
+        if (match) visible++
+      })
+
+      let empty = content.querySelector<HTMLElement>('.file-search-empty')
+      if (!empty) {
+        empty = document.createElement('div')
+        empty.className = 'file-search-empty'
+        empty.textContent = 'Keine passenden Einträge gefunden.'
+        content.querySelector('.file-table')?.append(empty)
+      }
+      empty.hidden = !query || visible > 0
+    })
 
     content.addEventListener('click', event => {
       const target = event.target
@@ -517,7 +578,13 @@ export function renderDesktop(
           close.textContent = 'Schließen'
           close.addEventListener('click', () => preview.remove())
           const body = document.createElement('pre')
-          body.textContent = virtualFileContents[name] ?? 'Keine Vorschau verfügbar.'
+          const accountName = name.endsWith('.account') ? name.slice(0, -8) : ''
+          const account = accountName
+            ? getSimulationUsers().find(item => item.name === accountName)
+            : undefined
+          body.textContent = account
+            ? `Benutzerkonto: ${account.name}\nGruppe: ${account.role}\nStatus: ${account.active ? 'Aktiv' : 'Deaktiviert'}`
+            : (virtualFileContents[name] ?? 'Keine Vorschau verfügbar.')
           heading.append(title, close)
           preview.append(heading, body)
           content.querySelector('.file-main')?.append(preview)
@@ -674,25 +741,32 @@ export function renderDesktop(
       })
     }
 
-    const button = document.createElement('button')
-    button.className = 'pinned-app taskbar-window active'
-    button.dataset.id = id
-    button.title = app.name
-    button.innerHTML = appIcon(app.id)
-    button.addEventListener('click', () => {
-      if (!win.isConnected) return
-      if (!win.classList.contains('minimized') && win.style.zIndex === String(zIndex)) {
-        win.classList.add('minimized')
-      } else {
-        win.classList.remove('minimized')
-        win.style.zIndex = String(++zIndex)
-      }
-    })
-    root.querySelector('.taskbar-apps')?.append(button)
+    if (!apps.slice(0, 3).some(item => item.id === id)) {
+      const button = document.createElement('button')
+      button.className = 'pinned-app taskbar-window active'
+      button.dataset.id = id
+      button.title = app.name
+      button.innerHTML = appIcon(app.id)
+      button.addEventListener('click', () => {
+        if (!win.isConnected) return
+        if (!win.classList.contains('minimized') && win.style.zIndex === String(zIndex)) {
+          win.classList.add('minimized')
+          updateTaskbarState(id, false)
+        } else {
+          win.classList.remove('minimized')
+          win.style.zIndex = String(++zIndex)
+          updateTaskbarState(id, true)
+        }
+      })
+      root.querySelector('.taskbar-apps')?.append(button)
+    }
   }
 
   root.querySelectorAll<HTMLButtonElement>('[data-app]').forEach(button => {
-    button.addEventListener('click', () => openApp(button.dataset.app as AppId))
+    button.addEventListener('click', () => openApp(
+      button.dataset.app as AppId,
+      button.classList.contains('pinned-app'),
+    ))
   })
 
   startButton.addEventListener('click', () => {
@@ -778,7 +852,11 @@ export function renderDesktop(
   })
 
   root.addEventListener('pointerdown', event => {
-    if (!(event.target as HTMLElement).closest('.context-menu')) closeContextMenu()
+    const target = event.target as HTMLElement
+    if (!target.closest('.context-menu')) closeContextMenu()
+    if (!menu.hidden && !menu.contains(target) && !startButton.contains(target)) {
+      closeMenu()
+    }
   })
 
   root.addEventListener('keydown', event => {

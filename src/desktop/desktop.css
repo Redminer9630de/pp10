@@ -1358,3 +1358,64 @@
   color: #87939d;
   cursor: default;
 }
+
+
+/* Arbeitsfläche endet exakt oberhalb der Taskleiste. */
+.desktop-area {
+  position: relative;
+  min-height: 0;
+}
+
+.window-layer {
+  inset: 0 0 48px 0 !important;
+  overflow: hidden;
+}
+
+.os-window.maximized {
+  position: absolute;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  min-width: 0;
+  min-height: 0;
+  border-radius: 0;
+}
+
+/* Dateimanager */
+.file-toolbar { flex-wrap: nowrap; }
+
+.file-path {
+  padding-bottom: 0;
+  border-bottom: 0;
+  flex: 1;
+}
+
+.file-search {
+  width: min(190px, 30%);
+  min-width: 90px;
+  height: 29px;
+  padding: 4px 8px;
+  border: 1px solid #dce3e9;
+  border-radius: 5px;
+  background: #fff;
+  color: #344452;
+  font: inherit;
+}
+
+.file-search:focus {
+  outline: 2px solid #9bbbd5;
+  outline-offset: 1px;
+}
+
+.file-search-empty {
+  padding: 18px 9px;
+  color: #7b8791;
+  font-size: 12px;
+}
+
+.file-item[hidden],
+.file-search-empty[hidden] {
+  display: none;
+}

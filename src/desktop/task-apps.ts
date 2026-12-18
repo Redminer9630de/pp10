@@ -31,6 +31,10 @@ const state = {
   updates: 3,
 }
 
+export function getSimulationUsers() {
+  return state.users.map(user => ({ ...user }))
+}
+
 const button = (action: string, label: string, index = -1) =>
   `<button class="sim-button" data-task-action="${action}" data-index="${index}">${actionIcon(action)}<span>${label}</span></button>`
 
