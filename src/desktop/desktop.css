@@ -1513,3 +1513,54 @@
 .terminal-output p {
   margin-bottom: 3px;
 }
+
+/* Admin-Anwendungen: bessere Bedienbarkeit */
+.sim-service {
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.sim-service > span:first-child {
+  min-width: 130px;
+  flex: 1;
+}
+.sim-service small {
+  display: block;
+  margin-top: 4px;
+  color: #74818c;
+}
+.sim-button {
+  white-space: nowrap;
+}
+.sim-metric {
+  margin: 18px 0;
+}
+.sim-metric > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 7px;
+}
+.sim-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #e5eaf0;
+}
+.sim-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #4383ad;
+  transition: width .4s ease;
+}
+.sim-page .online { color: #278052; }
+.sim-page .offline { color: #b34a4a; }
+.settings-sidebar button {
+  cursor: pointer;
+}
+.settings-main p {
+  color: #71808d;
+  line-height: 1.6;
+}
+.terminal-output p {
+  margin-bottom: 3px;
+}
