@@ -802,6 +802,17 @@
   overflow: hidden;
 }
 
+/* Maximierte Fenster nutzen den gesamten verfügbaren Arbeitsbereich. */
+.os-window.maximized {
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  min-width: 0;
+  border-radius: 0;
+}
+
 .os-window > :not(.window-titlebar) {
   min-height: 0;
   overflow: auto;
