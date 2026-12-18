@@ -162,15 +162,20 @@
 .pinned-app.active { box-shadow: inset 0 -3px #69aee4; }
 
 .windows-logo {
-  width: 18px;
-  height: 18px;
+  width: 19px;
+  height: 19px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
   gap: 2px;
-  transform: perspective(35px) rotateY(-8deg);
+  transform: none;
 }
 
-.windows-logo i { background: #f4f7fa; }
+.windows-logo i {
+  display: block;
+  background: #38a5f5;
+  border-radius: 1px;
+}
 
 .taskbar-apps { display: flex; }
 .taskbar-spacer { flex: 1; }
@@ -1563,4 +1568,15 @@
 }
 .terminal-output p {
   margin-bottom: 3px;
+}
+
+
+/* Anzeigeeinstellung: Kontrastmodus */
+.desktop.high-contrast {
+  filter: contrast(1.2);
+}
+
+.desktop.high-contrast .os-window,
+.desktop.high-contrast .start-menu {
+  border: 1px solid #111;
 }

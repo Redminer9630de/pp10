@@ -43,6 +43,14 @@ export function getSimulationUsers() {
   return state.users.map(user => ({ ...user }))
 }
 
+export function getSimulationNetwork() {
+  return {
+    ip: state.ip,
+    dns: state.dns,
+    gateway: state.gateway,
+  }
+}
+
 const button = (action: string, label: string, index = -1) =>
   `<button class="sim-button" data-task-action="${action}" data-index="${index}">${actionIcon(action)}<span>${label}</span></button>`
 
@@ -153,7 +161,10 @@ export function handleTaskAction(
 ): string {
   switch (action) {
     case 'add-user': {
-      const name = `user${state.users.length + 1}`
+      const name = fields.name?.trim()
+      if (!name) return 'Kein Benutzername angegeben'
+      if (state.users.some(user => user.name.toLowerCase() === name.toLowerCase()))
+        return 'Dieser Benutzername ist bereits vergeben'
       state.users.push({ name, role: 'Mitarbeiter', active: true })
       return `Benutzer ${name} angelegt`
     }

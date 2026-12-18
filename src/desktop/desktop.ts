@@ -147,6 +147,46 @@ function renderFileManager(folder: string, user: string): string {
     </div>`
 }
 
+function renderSettingsPage(page: string, user: string): string {
+  const network = getSimulationNetwork()
+
+  if (page === 'network') {
+    return `
+      <h2>Netzwerk</h2>
+      <div><span>IPv4-Adresse</span><strong>${escapeHtml(network.ip)}</strong></div>
+      <div><span>Gateway</span><strong>${escapeHtml(network.gateway)}</strong></div>
+      <div><span>DNS-Server</span><strong>${escapeHtml(network.dns)}</strong></div>
+      <p>Diese Werte stammen aus der Netzwerkverwaltung.</p>
+      <button type="button" data-app="network">Netzwerkverwaltung öffnen</button>`
+  }
+
+  if (page === 'users') {
+    return `
+      <h2>Benutzerkonten</h2>
+      ${getSimulationUsers().map(u => `
+        <div><span>${escapeHtml(u.name)}</span>
+        <strong>${escapeHtml(u.role)} · ${u.active ? 'Aktiv' : 'Deaktiviert'}</strong></div>
+      `).join('')}
+      <button type="button" data-app="users">Benutzerverwaltung öffnen</button>`
+  }
+
+  if (page === 'display') {
+    return `
+      <h2>Anzeige</h2>
+      <p>Darstellungseinstellungen der Arbeitsoberfläche.</p>
+      <button type="button" data-display-contrast>
+        Kontrast umschalten
+      </button>`
+  }
+
+  return `
+    <h2>Systeminformationen</h2>
+    <div><span>Betriebssystem</span><strong>Nordwerk Desktop 1.0</strong></div>
+    <div><span>Gerätename</span><strong>WS-ADMIN-001</strong></div>
+    <div><span>Benutzer</span><strong>${escapeHtml(user)}</strong></div>
+    <div><span>Status</span><strong class="online">● Online (Simulation)</strong></div>`
+}
+
 function appContent(id: AppId, user: string): string {
   switch (id) {
     case 'files':
@@ -166,17 +206,13 @@ function appContent(id: AppId, user: string): string {
       return `
         <div class="settings-layout">
           <aside class="settings-sidebar">
-            <button class="selected">▧　System</button>
-            <button>◉　Netzwerk</button>
-            <button>♙　Benutzer</button>
-            <button>▣　Anzeige</button>
+            <button class="selected" data-settings-page="system">▧　System</button>
+            <button data-settings-page="network">◉　Netzwerk</button>
+            <button data-settings-page="users">♙　Benutzer</button>
+            <button data-settings-page="display">▣　Anzeige</button>
           </aside>
           <section class="settings-main">
-            <h2>Systeminformationen</h2>
-            <div><span>Betriebssystem</span><strong>Nordwerk Desktop 1.0</strong></div>
-            <div><span>Gerätename</span><strong>WS-ADMIN-001</strong></div>
-            <div><span>Benutzer</span><strong>${escapeHtml(user)}</strong></div>
-            <div><span>Status</span><strong class="online">● Online (Simulation)</strong></div>
+            ${renderSettingsPage('system', user)}
           </section>
         </div>`
 
@@ -438,6 +474,8 @@ export function renderDesktop(
     `
     layer.append(win)
 
+    let monitorTimer: number | undefined
+
     win.addEventListener('pointerdown', () => {
       win.style.zIndex = String(++zIndex)
       updateTaskbarState(id, true)
@@ -450,6 +488,7 @@ export function renderDesktop(
     })
 
     win.querySelector('.close')?.addEventListener('click', () => {
+      if (monitorTimer !== undefined) window.clearInterval(monitorTimer)
       win.remove()
       root.querySelector(`.taskbar-window[data-id="${id}"]`)?.remove()
       updateTaskbarState(id, false)
@@ -468,6 +507,18 @@ export function renderDesktop(
     updateTaskbarState(id, true)
 
     const content = win.querySelector<HTMLElement>('.window-content')!
+
+    if (id === 'monitoring') {
+      monitorTimer = window.setInterval(() => {
+        handleTaskAction('refresh-monitor', -1, {
+          ip: '', dns: '', gateway: '',
+        })
+        if (win.isConnected && !win.classList.contains('minimized')) {
+          content.innerHTML = renderTaskApp('monitoring')
+        }
+      }, 2500)
+    }
+
     let fileHistory = ['home']
     let fileHistoryIndex = 0
 
@@ -510,20 +561,63 @@ export function renderDesktop(
       const target = event.target
       if (!(target instanceof Element)) return
 
+      const settingsButton = target.closest<HTMLButtonElement>('[data-settings-page]')
+      if (settingsButton && id === 'settings') {
+        content.querySelectorAll('.settings-sidebar button').forEach(button => {
+          button.classList.remove('selected')
+        })
+        settingsButton.classList.add('selected')
+
+        const main = content.querySelector<HTMLElement>('.settings-main')
+        if (main) {
+          main.innerHTML = renderSettingsPage(
+            settingsButton.dataset.settingsPage ?? 'system',
+            username,
+          )
+        }
+        return
+      }
+
+      const contrastButton = target.closest<HTMLButtonElement>('[data-display-contrast]')
+      if (contrastButton) {
+        root.classList.toggle('high-contrast')
+        contrastButton.textContent = root.classList.contains('high-contrast')
+          ? 'Kontrast zurücksetzen'
+          : 'Kontrast umschalten'
+        return
+      }
+
       const taskButton = target.closest<HTMLButtonElement>('[data-task-action]')
       if (taskButton && content.contains(taskButton)) {
         event.preventDefault()
+        const action = taskButton.dataset.taskAction ?? ''
+        const index = Number(taskButton.dataset.index ?? -1)
+
         const fields = {
           ip: content.querySelector<HTMLInputElement>('#sim-ip')?.value.trim() ?? '',
           dns: content.querySelector<HTMLInputElement>('#sim-dns')?.value.trim() ?? '',
           gateway: content.querySelector<HTMLInputElement>('#sim-gateway')?.value.trim() ?? '',
+          name: '',
         }
 
-        const message = handleTaskAction(
-          taskButton.dataset.taskAction ?? '',
-          Number(taskButton.dataset.index ?? -1),
-          fields,
-        )
+        if (action === 'add-user') {
+          const name = window.prompt('Name des neuen Benutzers:')
+          if (name === null || !name.trim()) return
+          fields.name = name.trim()
+        }
+
+        if (action === 'rename-user') {
+          const currentUser = getSimulationUsers()[index]
+          if (!currentUser) return
+          const name = window.prompt('Neuer Benutzername:', currentUser.name)
+          if (name === null || !name.trim()) return
+          fields.name = name.trim()
+        }
+
+        if (action === 'delete-user' &&
+            !window.confirm('Diesen Benutzer wirklich löschen?')) return
+
+        const message = handleTaskAction(action, index, fields)
 
         content.innerHTML = appContent(id, username)
         if (message) {
@@ -835,10 +929,11 @@ export function renderDesktop(
       const id = win.dataset.id as AppId
       showContextMenu(event.clientX, event.clientY, [
         { label: 'Minimieren', action: () => win.classList.add('minimized') },
-        { label: 'Maximieren / Wiederherstellen', action: () => win.classList.toggle('maximized') },
+        { label: 'Maximieren / Wiederherstellen', action: () => {
+          win.querySelector<HTMLButtonElement>('.maximize')?.click()
+        }},
         { label: 'Fenster schließen', action: () => {
-          win.remove()
-          root.querySelector(`.taskbar-window[data-id="${id}"]`)?.remove()
+          win.querySelector<HTMLButtonElement>('.close')?.click()
         }},
       ])
       return

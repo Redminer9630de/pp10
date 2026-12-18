@@ -15,7 +15,7 @@ app.innerHTML = `
           placeholder="Benutzername" autocomplete="username"
           autocapitalize="none" spellcheck="false" required>
         <input id="password" name="password" type="password"
-          placeholder="Passwort" autocomplete="current-password" required>
+          placeholder="Passwort (optional)" autocomplete="current-password">
         <button type="submit">Anmelden</button>
         <p id="login-status" role="status">Bitte melden Sie sich an.</p>
       </form>
