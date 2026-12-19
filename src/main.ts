@@ -8,24 +8,14 @@ app.innerHTML = `
   <main class="win-login">
     <section class="win-login-center">
       <div class="nordwerk-login-brand">
-        <svg class="nordwerk-logo" viewBox="0 0 64 64" aria-label="Nordwerk Logo" role="img">
-          <path d="M8 49V15h10l19 22V15h10v34H37L18 27v22H8Z" fill="currentColor"/>
-          <path d="M44 15h8l4 18 4-18h7l-8 35h-6l-4-18-4 18h-6l-8-35h8l4 18 3-18Z" fill="currentColor" opacity=".72"/>
-        </svg>
-        <div>
-          <strong>NORDWERK</strong>
-          <small>GMBH · IT-SYSTEMVERWALTUNG</small>
-        </div>
+        <img class="nordwerk-logo" src="/nordwerk-logo.svg" alt="Nordwerk GmbH · IT-Systemverwaltung">
       </div>
 
-      <p class="win-login-subtitle">Willkommen</p>
       <form id="login-form" class="win-login-form">
-        <label for="username">Benutzername</label>
         <input id="username" name="username" type="text"
           placeholder="Benutzername" autocomplete="username"
           autocapitalize="none" spellcheck="false" required>
 
-        <label for="password">Passwort</label>
         <div class="login-password-row">
           <input id="password" name="password" type="password"
             placeholder="Passwort (optional)" autocomplete="current-password">
@@ -36,7 +26,6 @@ app.innerHTML = `
             </svg>
           </button>
         </div>
-        <p id="login-status" role="status">Bitte melden Sie sich an.</p>
       </form>
       <div class="win-login-hint">Nordwerk Desktop · IT-Arbeitsplatz</div>
     </section>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 112" role="img">
+  <title>Nordwerk GmbH</title>
+  <g fill="none" stroke="#e9f4fb" stroke-width="8" stroke-linecap="square" stroke-linejoin="miter">
+    <path d="M12 82V22h15l43 49V22h15v60H70L27 33v49Z"/>
+    <path d="M53 22h13l13 60H64L53 22Zm29 0h13l13 60H94L82 22Z" opacity=".92"/>
+  </g>
+  <text x="128" y="64" fill="#e9f4fb" font-family="Arial, sans-serif" font-size="38" font-weight="500" letter-spacing="6">NORDWERK</text>
+  <text x="131" y="88" fill="#a8c0d0" font-family="Arial, sans-serif" font-size="10" letter-spacing="3">GMBH · IT-SYSTEMVERWALTUNG</text>
+</svg>

@@ -790,3 +790,35 @@ a {
   padding: 7px 9px; border: 1px solid #8299a8;
   border-radius: 4px; background: #18384d; color: white;
 }
+
+
+/* Nordwerk-SVG und kompakte Windows-Anmeldung */
+.nordwerk-login-brand { margin-bottom: 30px; }
+.nordwerk-logo { display: block; width: min(290px, 100%); height: auto; }
+.win-login-form { gap: 8px; }
+.win-login-form label { display: none; }
+.desktop-watermark img {
+  display: block;
+  width: 220px;
+  max-width: 100%;
+  height: auto;
+  margin-left: auto;
+  opacity: .78;
+}
+.desktop-watermark small {
+  display: block;
+  margin-top: 7px;
+  text-align: right;
+}
+
+
+/* Nordwerk-Hammer-NW-Logo */
+.nordwerk-login-brand {
+  width: 100%;
+}
+.nordwerk-logo {
+  display: block;
+  width: min(310px, 100%);
+  height: auto;
+  object-fit: contain;
+}

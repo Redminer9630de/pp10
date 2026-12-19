@@ -202,14 +202,14 @@ export function renderDesktop(
         </div>
         <div class="window-layer"></div>
         <div class="desktop-watermark">
-          <strong>NORDWERK</strong>
+          <img src="/nordwerk-logo.svg" alt="Nordwerk GmbH">
           <small>IT-ARBEITSPLATZ · SIMULATION</small>
         </div>
       </section>
 
       <footer class="taskbar">
         <button class="start-button" aria-label="Startmenü" aria-expanded="false">
-          <span class="windows-logo"><i></i><i></i><i></i><i></i></span>
+          <img class="nordwerk-taskbar-logo" src="/nordwerk-symbol.svg" alt="Nordwerk" />
         </button>
         <div class="taskbar-apps">
           ${apps.slice(0, 3).map(app => `

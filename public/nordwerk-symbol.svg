@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+ viewBox="0 0 150 140" role="img" aria-labelledby="title">
+ <title id="title">Nordwerk NW-Hammerzeichen</title>
+ 
+<g stroke-linecap="square" stroke-linejoin="round">
+  <!-- Vollständiges N: beide Senkrechten und Diagonale -->
+  <path d="M16 122 V18 L82 122 V18"
+        fill="none" stroke="#e9f4fb" stroke-width="11"/>
+
+  <!-- Hammer in umgekehrter Neigung:
+       Stiel beginnt mittig an der Unterkante des Kopfes. -->
+  <g transform="rotate(22 105 31)">
+    <path d="M105 46 L43 112"
+          fill="none" stroke="#66c5eb"
+          stroke-width="11" stroke-linecap="round"/>
+
+    <!-- Breiter, geneigter Hammerkopf -->
+    <path d="M72 14 H138 V48 H72 Z"
+          fill="#66c5eb"/>
+
+    <!-- Ein einzelnes W, ohne zusätzliches V -->
+    <path d="M79 22 L91 40 L104 22 L117 40 L130 22"
+          fill="none" stroke="#17364b"
+          stroke-width="5.5" stroke-linecap="square"
+          stroke-linejoin="miter"/>
+  </g>
+</g>
+
+</svg>

@@ -1582,7 +1582,7 @@
 }
 
 /* Nordwerk-Desktop: neue Verwaltungsoberflächen */
-.desktop-icons { display: none !important; }
+/* Desktop-Verknüpfungen bleiben sichtbar. */
 .desktop-area {
   background:
     radial-gradient(ellipse at 68% 42%, #234d68 0%, transparent 42%),
@@ -1863,4 +1863,18 @@
   }
   .file-table-head span:last-child, .file-item .file-device-tag { display: none; }
   .system-tray { min-width: 160px; }
+}
+
+
+/* Nordwerk statt Windows-Logo in der Taskleiste */
+.nordwerk-taskbar-logo {
+  display: block;
+  width: 23px;
+  height: 23px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.start-button {
+  display: grid;
+  place-items: center;
 }

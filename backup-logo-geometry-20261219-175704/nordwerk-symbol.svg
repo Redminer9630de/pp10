@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+ viewBox="0 0 136 128" role="img" aria-labelledby="title">
+ <title id="title">Nordwerk NW-Hammerzeichen</title>
+ 
+  <g stroke-linecap="square" stroke-linejoin="round">
+    <!-- N als tragendes Grundzeichen -->
+    <path d="M17 108V28L75 91V28"
+          fill="none" stroke="#e9f4fb" stroke-width="12"/>
+
+    <!-- Hammerstiel, diagonal mit dem N verbunden -->
+    <path d="M65 91L103 43"
+          fill="none" stroke="#66c5eb" stroke-width="12"/>
+
+    <!-- Hammerkopf -->
+    <path d="M65 15H119V43H65Z"
+          fill="#66c5eb"/>
+
+    <!-- W als ausgeschnitten wirkende Form im Hammerkopf -->
+    <path d="M72 22L78 37L85 26L92 37L99 22L106 37L113 22"
+          fill="none" stroke="#17364b" stroke-width="5"
+          stroke-linecap="square" stroke-linejoin="miter"/>
+  </g>
+
+</svg>
