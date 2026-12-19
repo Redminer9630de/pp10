@@ -1580,3 +1580,287 @@
 .desktop.high-contrast .start-menu {
   border: 1px solid #111;
 }
+
+/* Nordwerk-Desktop: neue Verwaltungsoberflächen */
+.desktop-icons { display: none !important; }
+.desktop-area {
+  background:
+    radial-gradient(ellipse at 68% 42%, #234d68 0%, transparent 42%),
+    linear-gradient(135deg, #102436, #183d55 58%, #102436);
+}
+
+.start-content { min-height: 250px; }
+.start-run-info { margin-bottom: 12px; }
+
+.system-tray {
+  min-width: 230px;
+  padding: 0 8px;
+  gap: 3px;
+}
+.system-tray .tray-button {
+  min-width: 34px;
+  height: 40px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #f2f5f7;
+  cursor: pointer;
+  font: inherit;
+}
+.system-tray .tray-button:hover,
+.system-tray .tray-button:focus-visible { background: #ffffff20; outline: none; }
+.system-tray .tray-user { min-width: auto; max-width: 110px; overflow: hidden; }
+.system-tray .tray-clock { min-width: 95px; text-align: right; }
+
+.tray-panel {
+  position: absolute;
+  z-index: 45;
+  right: 8px;
+  bottom: 56px;
+  width: min(340px, calc(100vw - 16px));
+  max-height: min(470px, calc(100vh - 80px));
+  overflow: auto;
+  padding: 17px;
+  border: 1px solid #cbd4dc;
+  border-radius: 8px;
+  background: #f7f9fb;
+  color: #202a35;
+  box-shadow: 0 12px 35px #0005;
+  font-size: 12px;
+}
+.tray-panel[hidden] { display: none; }
+.tray-panel h3 { margin: 0 0 12px; font-size: 15px; }
+.tray-panel p { margin: 7px 0; }
+.tray-panel button {
+  margin: 7px 5px 0 0;
+  padding: 8px 11px;
+  border: 1px solid #c8d1d9;
+  border-radius: 4px;
+  background: #fff;
+  color: #253747;
+  cursor: pointer;
+}
+.tray-panel button:hover { background: #e8f0f7; }
+.tray-volume-label { display: block; margin: 12px 0; }
+.tray-volume-label input { width: 100%; }
+.tray-calendar-time { font-size: 25px; font-weight: 600; }
+.tray-notification { padding: 9px 0; border-top: 1px solid #dfe4e9; }
+.tray-notification p { margin: 4px 0; }
+.tray-notification small { color: #71808d; }
+
+.file-layout { display: flex; min-height: 100%; color: #263440; }
+.file-sidebar {
+  width: 190px;
+  min-width: 160px;
+  padding: 12px 8px;
+  border-right: 1px solid #dce2e7;
+  background: #f4f6f8;
+}
+.file-sidebar-heading {
+  margin: 15px 8px 6px;
+  color: #768391;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+.file-nav {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #334351;
+  text-align: left;
+  cursor: pointer;
+  font-size: 12px;
+}
+.file-nav:hover, .file-nav.selected { background: #dfeaf3; color: #174e78; }
+.file-main { min-width: 0; flex: 1; padding: 12px; }
+.file-toolbar { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; }
+.file-toolbar > button {
+  width: 30px; height: 30px; border: 1px solid #d6dde3;
+  border-radius: 4px; background: white; color: #334351; cursor: pointer;
+}
+.file-path { min-width: 100px; flex: 1; overflow: hidden; font-size: 12px; font-weight: 600; }
+.file-search {
+  width: min(250px, 42%);
+  min-width: 110px;
+  height: 31px;
+  padding: 5px 9px;
+  border: 1px solid #cbd4dc;
+  border-radius: 4px;
+  background: white;
+  color: #243746;
+}
+.file-actions { display: flex; gap: 7px; margin: 4px 0 9px; }
+.file-actions button {
+  padding: 6px 10px; border: 1px solid #d0d8df; border-radius: 4px;
+  background: #fff; color: #29445a; cursor: pointer; font-size: 11px;
+}
+.file-table { width: 100%; overflow: auto; }
+.file-table-head, .file-item {
+  display: grid;
+  grid-template-columns: minmax(140px, 2fr) minmax(60px, .7fr) minmax(55px, .7fr) minmax(105px, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+.file-table-head {
+  padding: 8px;
+  border-bottom: 1px solid #dce2e7;
+  color: #73808b;
+  font-size: 10px;
+  font-weight: 700;
+}
+.file-item {
+  width: 100%;
+  min-height: 39px;
+  padding: 5px 8px;
+  border: 0;
+  border-bottom: 1px solid #edf0f2;
+  background: white;
+  color: #344452;
+  text-align: left;
+  cursor: pointer;
+  font-size: 11px;
+}
+.file-item:hover { background: #edf5fb; }
+.file-item-name { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.file-device-tag { overflow-wrap: anywhere; color: #627586; font-size: 10px; }
+.file-device-tag.offline { color: #b0443c; }
+.file-empty { padding: 25px 10px; color: #77838d; font-size: 12px; }
+.file-status { padding-top: 10px; color: #78838d; font-size: 10px; }
+.file-preview {
+  margin-top: 15px;
+  padding: 12px;
+  border: 1px solid #d6dee5;
+  border-radius: 5px;
+  background: #f8fafb;
+}
+.file-preview-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.file-preview-heading button, .file-preview-actions button {
+  padding: 6px 9px; border: 1px solid #cbd4dc; border-radius: 4px;
+  background: #fff; color: #293d4d; cursor: pointer; font-size: 11px;
+}
+.file-preview-editor {
+  width: 100%; min-height: 180px; margin-top: 10px; padding: 10px;
+  resize: vertical; border: 1px solid #cbd4dc; border-radius: 4px;
+  background: #fff; color: #202a35; font: 12px/1.5 ui-monospace, monospace;
+  white-space: pre-wrap;
+}
+.file-preview-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.file-preview-status { color: #52705c; font-size: 11px; }
+
+.sim-page { padding: 18px; color: #263440; }
+.sim-page h2 { margin: 0 0 7px; font-size: 19px; }
+.sim-page h3 { margin: 22px 0 9px; font-size: 14px; }
+.sim-page > p { color: #697987; font-size: 12px; }
+.sim-service {
+  margin: 8px 0;
+  padding: 11px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 1px solid #e0e5e9;
+  border-radius: 5px;
+  background: #fbfcfd;
+  font-size: 12px;
+}
+.sim-service > span:first-child { min-width: 145px; flex: 1; }
+.sim-service small { display: block; margin-top: 3px; color: #75828c; font-size: 10px; }
+.sim-button {
+  padding: 7px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #cbd5de;
+  border-radius: 4px;
+  background: #fff;
+  color: #29465e;
+  cursor: pointer;
+  font-size: 11px;
+}
+.sim-button:hover { background: #eaf2f8; }
+.sim-form-grid { margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.sim-form-grid label { display: grid; gap: 5px; color: #657583; font-size: 11px; }
+.sim-form-grid input { width: 100%; padding: 8px; border: 1px solid #ccd5dc; border-radius: 4px; color: #253746; }
+.sim-log { margin-top: 10px; padding: 11px; border: 1px solid #e0e5e9; border-radius: 5px; background: #f8fafb; }
+.sim-log p { margin: 6px 0; overflow-wrap: anywhere; font: 11px/1.45 ui-monospace, monospace; }
+.sim-warning { padding: 10px; border: 1px solid #e7c7a2; border-radius: 4px; background: #fff8ee; color: #8a4c17 !important; }
+.service-config-details { flex-basis: 100%; padding-top: 8px; border-top: 1px solid #e3e7ea; }
+.service-config-details summary { cursor: pointer; color: #315a7a; font-size: 11px; }
+.service-config { width: 100%; margin: 8px 0; padding: 9px; border: 1px solid #cbd4dc; border-radius: 4px; font: 11px/1.5 ui-monospace, monospace; }
+.ticket-card { margin: 11px 0; padding: 13px; border: 1px solid #dfe5e9; border-radius: 5px; background: #fbfcfd; }
+.ticket-heading, .ticket-meta, .ticket-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.ticket-heading { font-size: 13px; }
+.ticket-card > p { color: #586976; font-size: 12px; line-height: 1.5; }
+.ticket-meta { color: #73808a; font-size: 10px; }
+.ticket-actions { justify-content: flex-start; margin-top: 10px; }
+.task-priority { padding: 3px 7px; border-radius: 3px; background: #e8edf1; color: #485968; font-size: 10px; }
+.task-priority.urgent { background: #fff0e8; color: #a64b22; }
+.sim-metric { margin: 15px 0; }
+.sim-metric > div:first-child { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 12px; }
+.sim-track { height: 8px; overflow: hidden; border-radius: 5px; background: #e5e9ed; }
+.sim-track i { height: 100%; display: block; border-radius: 5px; background: #3685b5; }
+.sim-feedback { margin: 10px 0; padding: 9px 11px; border: 1px solid #cbded0; border-radius: 4px; background: #eff8f1; color: #285d38; font-size: 11px; }
+
+.settings-layout { min-height: 100%; }
+.settings-sidebar button {
+  min-height: 38px; padding: 8px 12px; border: 0; border-radius: 4px;
+  background: transparent; color: #334351; text-align: left; cursor: pointer;
+}
+.settings-sidebar button:hover, .settings-sidebar button.selected { background: #e1ebf3; color: #1d5b87; }
+.settings-main button, .settings-main select {
+  margin: 7px 5px 7px 0; padding: 8px 10px;
+  border: 1px solid #cbd5de; border-radius: 4px;
+  background: #fff; color: #2a4052; cursor: pointer;
+}
+.settings-select-label { display: grid; max-width: 260px; gap: 5px; margin: 12px 0; font-size: 12px; }
+.nordwerk-settings-brand { margin-bottom: 14px; display: flex; flex-direction: column; gap: 3px; color: #214f70; letter-spacing: 1.2px; }
+.nordwerk-settings-brand small { font-size: 8px; color: #71808d; }
+
+.theme-dark .os-window { border-color: #3e4d59; background: #202a33; color: #e4e9ed; }
+.theme-dark .window-titlebar { background: #263541; border-color: #3d4d59; }
+.theme-dark .window-title { color: #e4e9ed; }
+.theme-dark .window-content { background: #202a33; color: #e4e9ed; }
+.theme-dark .file-sidebar, .theme-dark .settings-sidebar { background: #25333e; border-color: #40505c; }
+.theme-dark .file-nav, .theme-dark .sim-page, .theme-dark .settings-main { color: #e0e7ed; }
+.theme-dark .file-main, .theme-dark .file-item, .theme-dark .file-preview,
+.theme-dark .sim-service, .theme-dark .ticket-card, .theme-dark .sim-log {
+  background: #202a33; color: #e0e7ed; border-color: #40505c;
+}
+.theme-dark .file-search, .theme-dark .file-preview-editor,
+.theme-dark .sim-form-grid input, .theme-dark .service-config {
+  background: #17212a; color: #eef3f6; border-color: #4a5b67;
+}
+.theme-dark .file-item:hover, .theme-dark .file-nav:hover,
+.theme-dark .file-nav.selected { background: #334957; }
+.theme-dark .sim-button, .theme-dark .settings-main button,
+.theme-dark .settings-main select { background: #2c3c49; color: #eef3f6; border-color: #4a5b67; }
+.theme-dark .sim-page p, .theme-dark .sim-service small { color: #aebbc5; }
+.high-contrast .window-content, .high-contrast .file-main,
+.high-contrast .sim-page { color: #000 !important; background: #fff !important; }
+.high-contrast .file-item, .high-contrast .sim-service { border-color: #111 !important; }
+.high-contrast button:focus-visible, .high-contrast input:focus-visible,
+.high-contrast textarea:focus-visible, .high-contrast select:focus-visible {
+  outline: 3px solid #000 !important; outline-offset: 2px;
+}
+
+@media (max-width: 650px) {
+  .file-sidebar { width: 125px; min-width: 115px; }
+  .file-toolbar { flex-wrap: wrap; }
+  .file-search { width: 100%; }
+  .file-table-head, .file-item {
+    grid-template-columns: minmax(100px, 1.5fr) minmax(50px, .6fr) minmax(50px, .6fr);
+  }
+  .file-table-head span:last-child, .file-item .file-device-tag { display: none; }
+  .system-tray { min-width: 160px; }
+}

@@ -1,9 +1,15 @@
 import { appIcon } from '../icons/app-icons'
 import './desktop.css'
-import { renderTaskApp, handleTaskAction, getSimulationUsers, getSimulationNetwork, type TaskAppId } from './task-apps'
-import { renderTaskList, revealTaskHint } from '../tasks/task-manager'
+import {
+  renderTaskApp, handleTaskAction, getSimulationUsers, getSimulationNetwork,
+  getSimulationEvents, getSimulationFileEntries,
+  findSimulationFiles, getSimulationFile, saveSimulationFile,
+  createSimulationFile, moveSimulationFileToTrash, restoreSimulationFile,
+  permanentlyDeleteSimulationFile, executeSimulationCommand, type TaskAppId,
+} from './task-apps'
+import { revealTaskHint } from '../tasks/task-manager'
 
-type AppId = 'files' | 'terminal' | 'settings' | 'trash' | TaskAppId
+type AppId = 'files' | 'terminal' | 'settings' | TaskAppId
 
 const RUN_DURATION_MS = 30 * 60 * 1000
 
@@ -11,7 +17,6 @@ const apps: { id: AppId; name: string; icon: string }[] = [
   { id: 'files', name: 'Datei-Manager', icon: '▤' },
   { id: 'terminal', name: 'Terminal', icon: '>_' },
   { id: 'settings', name: 'Einstellungen', icon: '⚙' },
-  { id: 'trash', name: 'Papierkorb', icon: '▥' },
   { id: 'users', name: 'Benutzer', icon: 'BE' },
   { id: 'network', name: 'Netzwerk', icon: 'NW' },
   { id: 'services', name: 'Dienste', icon: 'DI' },
@@ -30,133 +35,84 @@ function escapeHtml(value: string): string {
 }
 
 
-type VirtualFile = {
-  name: string
-  kind: 'folder' | 'file'
-  size: string
-  target?: string
-}
 
-const virtualFolders: Record<string, VirtualFile[]> = {
-  home: [
-    { name: 'Administrator', kind: 'folder', size: '—', target: 'administrator' },
-    { name: 'Dokumente', kind: 'folder', size: '—', target: 'documents' },
-    { name: 'Downloads', kind: 'folder', size: '—', target: 'downloads' },
-    { name: 'Desktop', kind: 'folder', size: '—', target: 'desktop' },
-    { name: 'systeminfo.txt', kind: 'file', size: '2 KB' },
-    { name: 'netzwerk-config.txt', kind: 'file', size: '1 KB' },
-  ],
-  administrator: [
-    { name: 'Dokumente', kind: 'folder', size: '—', target: 'documents' },
-    { name: 'Desktop', kind: 'folder', size: '—', target: 'desktop' },
-    { name: 'Downloads', kind: 'folder', size: '—', target: 'downloads' },
-    { name: 'systeminfo.txt', kind: 'file', size: '2 KB' },
-  ],
-  desktop: [
-    { name: 'Systeminformationen.txt', kind: 'file', size: '2 KB' },
-    { name: 'Netzwerkkonfiguration.txt', kind: 'file', size: '1 KB' },
-  ],
-  documents: [
-    { name: 'netzwerk-config.txt', kind: 'file', size: '1 KB' },
-    { name: 'systeminfo.txt', kind: 'file', size: '2 KB' },
-  ],
-  downloads: [],
-  system: [
-    { name: 'Benutzer', kind: 'folder', size: '—', target: 'home' },
-    { name: 'Programme', kind: 'folder', size: '—', target: 'system' },
-    { name: 'Windows', kind: 'folder', size: '—', target: 'system' },
-  ],
-  network: [
-    { name: 'NW-SRV-01', kind: 'folder', size: 'Server', target: 'system' },
-    { name: 'NW-DC-01', kind: 'folder', size: 'Server', target: 'system' },
-    { name: 'Benutzerkonten', kind: 'folder', size: 'Freigabe', target: 'network-users' },
-  ],
-  'network-users': [],
-}
+const DEFAULT_FILE_FOLDER = 'WS-ADMIN-001::/home/administrator'
 
-const folderLabels: Record<string, string> = {
-  home: 'Benutzer',
-  administrator: 'Administrator',
-  desktop: 'Desktop',
-  documents: 'Dokumente',
-  downloads: 'Downloads',
-  system: 'System (C:)',
-  network: 'Netzwerk',
-  'network-users': 'Netzwerk / Benutzerkonten',
-}
+function renderFileManager(folder: string, user: string, query = ''): string {
+  const items = query
+    ? findSimulationFiles(query)
+    : getSimulationFileEntries(folder)
 
-const virtualFileContents: Record<string, string> = {
-  'systeminfo.txt':
-    'Nordwerk GmbH\\nArbeitsplatz: WS-ADMIN-001\\nBetriebssystem: Nordwerk Desktop 1.0\\nBenutzer: Administrator\\nArbeitsspeicher: 8 GB',
-  'netzwerk-config.txt':
-    'Netzwerkkonfiguration\\nIPv4-Adresse: 192.168.10.25\\nSubnetzmaske: 255.255.255.0\\nGateway: 192.168.10.1\\nDNS-Server: 192.168.10.10',
-  'Systeminformationen.txt':
-    'Nordwerk GmbH\\nArbeitsplatz: WS-ADMIN-001\\nBetriebssystem: Nordwerk Desktop 1.0',
-  'Netzwerkkonfiguration.txt':
-    'IPv4-Adresse: 192.168.10.25\\nGateway: 192.168.10.1\\nDNS: 192.168.10.10',
-}
-
-function renderFileManager(folder: string, user: string): string {
-  const current = folderLabels[folder] ? folder : 'home'
-  const items: VirtualFile[] = current === 'network-users'
-    ? getSimulationUsers().map(user => ({
-        name: `${user.name}.account`,
-        kind: 'file' as const,
-        size: user.active ? 'Aktiv' : 'Deaktiviert',
-      }))
-    : (virtualFolders[current] ?? [])
   const rows = items.map(item => {
     const isFolder = item.kind === 'folder'
-    const icon = appIcon(isFolder ? 'folder' : 'file')
     const action = isFolder
-      ? `data-folder="${escapeHtml(item.target ?? 'home')}"`
-      : `data-file="${escapeHtml(item.name)}"`
+      ? `data-folder="${escapeHtml(item.id)}"`
+      : `data-file="${escapeHtml(item.id)}"`
     return `<button class="file-item" ${action}>
-      <span>${icon}${escapeHtml(item.name)}</span>
-      <span>${isFolder ? 'Dateiordner' : 'Textdokument'}</span>
+      <span class="file-item-name">${appIcon(isFolder ? 'folder' : 'file')} ${escapeHtml(item.name)}</span>
+      <span>${isFolder ? 'Ordner' : 'Datei'}</span>
       <span>${escapeHtml(item.size)}</span>
+      <span class="file-device-tag ${item.connected ? '' : 'offline'}">${escapeHtml(item.device)}</span>
     </button>`
   }).join('')
 
+  const title = query
+    ? `Suchergebnisse für „${escapeHtml(query)}“`
+    : folder === 'trash'
+      ? 'Papierkorb'
+      : folder.split('::').pop() || '/'
+
+  const isTrash = folder === 'trash'
   return `
     <div class="file-layout">
       <aside class="file-sidebar">
         <div class="file-sidebar-heading">Schnellzugriff</div>
-        <button class="file-nav ${current === 'home' ? 'selected' : ''}" data-folder="home">${appIcon('home')}Startseite</button>
-        <button class="file-nav ${current === 'desktop' ? 'selected' : ''}" data-folder="desktop">${appIcon('folder')}Desktop</button>
-        <button class="file-nav ${current === 'documents' ? 'selected' : ''}" data-folder="documents">${appIcon('folder')}Dokumente</button>
-        <button class="file-nav ${current === 'downloads' ? 'selected' : ''}" data-folder="downloads">${appIcon('download')}Downloads</button>
-        <div class="file-sidebar-heading">Dieser PC</div>
-        <button class="file-nav ${current === 'system' ? 'selected' : ''}" data-folder="system">${appIcon('folder')}System (C:)</button>
-        <button class="file-nav ${current === 'network' ? 'selected' : ''}" data-folder="network">${appIcon('network')}Netzwerk</button>
+        <button class="file-nav ${folder === DEFAULT_FILE_FOLDER ? 'selected' : ''}" data-folder="${DEFAULT_FILE_FOLDER}">${appIcon('home')}Startseite</button>
+        <button class="file-nav" data-folder="WS-ADMIN-001::/home/administrator/Documents">${appIcon('folder')}Dokumente</button>
+        <button class="file-nav" data-folder="WS-ADMIN-001::/home/administrator/Downloads">${appIcon('download')}Downloads</button>
+        <div class="file-sidebar-heading">Geräte</div>
+        <button class="file-nav" data-folder="WS-ADMIN-001::/">${appIcon('computer')}Dieser PC</button>
+        <button class="file-nav" data-folder="WS-ADMIN-001::/network">${appIcon('network')}Netzwerk</button>
+        <div class="file-sidebar-heading">Verwaltung</div>
+        <button class="file-nav ${isTrash ? 'selected' : ''}" data-folder="trash">${appIcon('trash')}Papierkorb</button>
       </aside>
       <section class="file-main">
         <div class="file-toolbar">
           <button class="file-back" aria-label="Zurück">‹</button>
           <button class="file-forward" aria-label="Vorwärts">›</button>
-          <span class="file-path">${appIcon('home')} Dieser PC / ${escapeHtml(folderLabels[current])}</span>
-          <input class="file-search" type="search" placeholder="Suchen"
-            aria-label="Diesen Ordner durchsuchen">
+          <span class="file-path">${escapeHtml(title)}</span>
+          <input class="file-search" type="search" value="${escapeHtml(query)}"
+            placeholder="Alle Geräte durchsuchen" aria-label="Global suchen">
+        </div>
+        <div class="file-actions">
+          ${!isTrash && !query ? `
+            <button type="button" class="file-new-file">+ Datei</button>
+            <button type="button" class="file-new-folder">+ Ordner</button>
+          ` : ''}
         </div>
         <div class="file-table">
-          <div class="file-table-head"><span>Name</span><span>Typ</span><span>Größe</span></div>
-          ${rows || '<div class="file-empty">Dieser Ordner ist leer.</div>'}
+          <div class="file-table-head"><span>Name</span><span>Typ</span><span>Größe</span><span>Gerät</span></div>
+          ${rows || '<div class="file-empty">Keine passenden Einträge gefunden.</div>'}
         </div>
-        <div class="file-status">${items.length} Elemente · ${escapeHtml(user)}</div>
+        <div class="file-status">${items.length} Elemente · ${escapeHtml(user)} · Suche über alle Geräte</div>
       </section>
     </div>`
 }
+
 
 function renderSettingsPage(page: string, user: string): string {
   const network = getSimulationNetwork()
 
   if (page === 'network') {
     return `
+      <div class="nordwerk-settings-brand">
+        <strong>NORDWERK</strong><small>IT-ADMINISTRATION</small>
+      </div>
       <h2>Netzwerk</h2>
       <div><span>IPv4-Adresse</span><strong>${escapeHtml(network.ip)}</strong></div>
       <div><span>Gateway</span><strong>${escapeHtml(network.gateway)}</strong></div>
       <div><span>DNS-Server</span><strong>${escapeHtml(network.dns)}</strong></div>
-      <p>Diese Werte stammen aus der Netzwerkverwaltung.</p>
+      <div><span>Router</span><strong class="${network.routerActive ? 'online' : 'offline'}">${network.routerActive ? 'Online' : 'Ausgefallen'}</strong></div>
       <button type="button" data-app="network">Netzwerkverwaltung öffnen</button>`
   }
 
@@ -173,35 +129,41 @@ function renderSettingsPage(page: string, user: string): string {
   if (page === 'display') {
     return `
       <h2>Anzeige</h2>
-      <p>Darstellungseinstellungen der Arbeitsoberfläche.</p>
-      <button type="button" data-display-contrast>
-        Kontrast umschalten
-      </button>`
+      <p>Darstellung und Bedienoberfläche</p>
+      <label class="settings-select-label">Design
+        <select data-theme-choice>
+          <option value="system">Systemstandard</option>
+          <option value="light">Hell</option>
+          <option value="dark">Dunkel</option>
+        </select>
+      </label>
+      <button type="button" data-display-contrast>Kontrast umschalten</button>`
   }
 
   return `
+    <div class="nordwerk-settings-brand">
+      <strong>NORDWERK</strong><small>IT-ADMINISTRATION</small>
+    </div>
     <h2>Systeminformationen</h2>
     <div><span>Betriebssystem</span><strong>Nordwerk Desktop 1.0</strong></div>
     <div><span>Gerätename</span><strong>WS-ADMIN-001</strong></div>
     <div><span>Benutzer</span><strong>${escapeHtml(user)}</strong></div>
-    <div><span>Status</span><strong class="online">● Online (Simulation)</strong></div>`
+    <div><span>Status</span><strong class="online">● Simulation aktiv</strong></div>`
 }
+
 
 function appContent(id: AppId, user: string): string {
   switch (id) {
     case 'files':
-      return renderFileManager('home', user)
-
+      return renderFileManager(DEFAULT_FILE_FOLDER, user)
     case 'terminal':
       return `
         <div class="terminal">
           <div class="terminal-output" tabindex="0" aria-label="Terminalausgabe">
             <p>Nordwerk Server Terminal [Version 1.0.0]</p>
-            <p>Simulationsumgebung – keine echten Systembefehle.</p>
-            <p class="muted">Nordwerk Server OS · Simulationssystem · Geben Sie help ein.</p>
+            <p class="muted">Simulierte Linux-Shell · help zeigt verfügbare Befehle.</p>
           </div>
         </div>`
-
     case 'settings':
       return `
         <div class="settings-layout">
@@ -214,14 +176,6 @@ function appContent(id: AppId, user: string): string {
           <section class="settings-main">
             ${renderSettingsPage('system', user)}
           </section>
-        </div>`
-
-    case 'trash':
-      return `
-        <div class="empty-state">
-          <span>▥</span>
-          <h2>Der Papierkorb ist leer</h2>
-          <p>Gelöschte Elemente erscheinen hier.</p>
         </div>`
     default:
       return renderTaskApp(id as TaskAppId)
@@ -264,10 +218,11 @@ export function renderDesktop(
         </div>
         <div class="taskbar-spacer"></div>
         <div class="system-tray">
-          <span title="Netzwerk verbunden">${appIcon("wifi")}</span>
-          <span title="Lautstärke">${appIcon("volume")}</span>
-          <span>${escapeHtml(username)}</span>
-          <time class="clock"></time>
+          <button class="tray-button" data-tray="network" title="Netzwerk">${appIcon("wifi")}</button>
+          <button class="tray-button" data-tray="volume" title="Lautstärke">${appIcon("volume")}</button>
+          <button class="tray-button tray-user" data-tray="user">${escapeHtml(username)}</button>
+          <button class="tray-button tray-clock" data-tray="calendar"><time class="clock"></time></button>
+          <button class="tray-button" data-tray="notifications" title="Benachrichtigungen">●</button>
         </div>
       </footer>
 
@@ -284,17 +239,14 @@ export function renderDesktop(
             <span>Schwierigkeit</span><strong>${escapeHtml(difficulty)}</strong>
             <span>Verbleibende Zeit</span><strong class="remaining-time">30:00</strong>
           </div>
-          <section class="start-tasks">
-            <h2>Offene Aufgaben</h2>
-            <div class="start-task-list">${renderTaskList()}</div>
-          </section>
-          <div class="start-bottom">
+<div class="start-bottom">
             <span>Nordwerk Desktop</span>
             <button class="logout-button" title="Abmelden">⏻</button>
           </div>
         </div>
       </section>
       <div class="context-menu" hidden role="menu"></div>
+      <section class="tray-panel" hidden></section>
       <div class="logout-confirm" hidden>
         <section class="logout-dialog" role="alertdialog" aria-modal="true"
           aria-labelledby="logout-title">
@@ -316,23 +268,8 @@ export function renderDesktop(
   const clock = root.querySelector<HTMLTimeElement>('.clock')!
   const remainingTime = root.querySelector<HTMLElement>('.remaining-time')!
   const contextMenu = root.querySelector<HTMLElement>('.context-menu')!
+  const trayPanel = root.querySelector<HTMLElement>('.tray-panel')!
   const logoutConfirm = root.querySelector<HTMLElement>('.logout-confirm')!
-
-  // Tipps im Startmenü schrittweise freischalten.
-  menu.addEventListener('click', event => {
-    const target = event.target
-    if (!(target instanceof Element)) return
-
-    const button = target.closest<HTMLButtonElement>('[data-task-hint]')
-    if (!button) return
-
-    const taskId = button.dataset.taskHint
-    if (!taskId || !revealTaskHint(taskId)) return
-
-    const list = menu.querySelector<HTMLElement>('.start-task-list')
-    if (list) list.innerHTML = renderTaskList()
-  })
-
 
   // Safari-Gesten für Pinch-Zoom innerhalb der Simulation blockieren.
   const preventGestureZoom = (event: Event) => event.preventDefault()
@@ -519,42 +456,38 @@ export function renderDesktop(
       }, 2500)
     }
 
-    let fileHistory = ['home']
+    let currentFolderRef = DEFAULT_FILE_FOLDER
+    let fileHistory = [DEFAULT_FILE_FOLDER]
     let fileHistoryIndex = 0
 
     const showFolder = (folder: string, addHistory = true) => {
-      if (!folderLabels[folder]) return
       if (addHistory) {
         fileHistory = fileHistory.slice(0, fileHistoryIndex + 1)
         fileHistory.push(folder)
         fileHistoryIndex = fileHistory.length - 1
       }
+      currentFolderRef = folder
       content.innerHTML = renderFileManager(folder, username)
     }
+
 
     content.addEventListener('input', event => {
       if (id !== 'files') return
       const target = event.target
       if (!(target instanceof HTMLInputElement) || !target.classList.contains('file-search')) return
+      const query = target.value
+      content.innerHTML = renderFileManager(currentFolderRef, username, query)
+      const next = content.querySelector<HTMLInputElement>('.file-search')
+      next?.focus()
+      if (next) next.setSelectionRange(query.length, query.length)
+    })
 
-      const query = target.value.trim().toLocaleLowerCase('de-DE')
-      const rows = [...content.querySelectorAll<HTMLElement>('.file-item')]
-      let visible = 0
-
-      rows.forEach(row => {
-        const match = row.textContent?.toLocaleLowerCase('de-DE').includes(query) ?? false
-        row.hidden = !match
-        if (match) visible++
-      })
-
-      let empty = content.querySelector<HTMLElement>('.file-search-empty')
-      if (!empty) {
-        empty = document.createElement('div')
-        empty.className = 'file-search-empty'
-        empty.textContent = 'Keine passenden Einträge gefunden.'
-        content.querySelector('.file-table')?.append(empty)
-      }
-      empty.hidden = !query || visible > 0
+    content.addEventListener('change', event => {
+      const target = event.target
+      if (!(target instanceof HTMLSelectElement) || !target.matches('[data-theme-choice]')) return
+      const theme = target.value
+      root.classList.toggle('theme-dark', theme === 'dark')
+      root.classList.toggle('theme-light', theme === 'light')
     })
 
     content.addEventListener('click', event => {
@@ -563,18 +496,10 @@ export function renderDesktop(
 
       const settingsButton = target.closest<HTMLButtonElement>('[data-settings-page]')
       if (settingsButton && id === 'settings') {
-        content.querySelectorAll('.settings-sidebar button').forEach(button => {
-          button.classList.remove('selected')
-        })
+        content.querySelectorAll('.settings-sidebar button').forEach(button => button.classList.remove('selected'))
         settingsButton.classList.add('selected')
-
         const main = content.querySelector<HTMLElement>('.settings-main')
-        if (main) {
-          main.innerHTML = renderSettingsPage(
-            settingsButton.dataset.settingsPage ?? 'system',
-            username,
-          )
-        }
+        if (main) main.innerHTML = renderSettingsPage(settingsButton.dataset.settingsPage ?? 'system', username)
         return
       }
 
@@ -587,23 +512,48 @@ export function renderDesktop(
         return
       }
 
+      const hintButton = target.closest<HTMLButtonElement>('[data-task-hint]')
+      if (hintButton && id === 'tickets') {
+        const taskId = hintButton.dataset.taskHint
+        if (taskId && revealTaskHint(taskId)) content.innerHTML = appContent(id, username)
+        return
+      }
+
       const taskButton = target.closest<HTMLButtonElement>('[data-task-action]')
       if (taskButton && content.contains(taskButton)) {
         event.preventDefault()
         const action = taskButton.dataset.taskAction ?? ''
         const index = Number(taskButton.dataset.index ?? -1)
 
-        const fields = {
+        const fields: {
+          ip: string; dns: string; gateway: string;
+          name?: string; role?: string; config?: string;
+        } = {
           ip: content.querySelector<HTMLInputElement>('#sim-ip')?.value.trim() ?? '',
           dns: content.querySelector<HTMLInputElement>('#sim-dns')?.value.trim() ?? '',
           gateway: content.querySelector<HTMLInputElement>('#sim-gateway')?.value.trim() ?? '',
-          name: '',
         }
 
         if (action === 'add-user') {
           const name = window.prompt('Name des neuen Benutzers:')
           if (name === null || !name.trim()) return
           fields.name = name.trim()
+          const role = window.prompt('Gruppe: Mitarbeiter, Administratoren oder Gäste', 'Mitarbeiter')
+          if (role === null) return
+          fields.role = ['Mitarbeiter', 'Administratoren', 'Gäste'].includes(role)
+            ? role : 'Mitarbeiter'
+        }
+
+        if (action === 'change-user-role') {
+          const currentUser = getSimulationUsers()[index]
+          if (!currentUser) return
+          const role = window.prompt(
+            `Berechtigungsgruppe für ${currentUser.name}:\nMitarbeiter, Administratoren oder Gäste`,
+            currentUser.role,
+          )
+          if (role === null) return
+          fields.role = ['Mitarbeiter', 'Administratoren', 'Gäste'].includes(role)
+            ? role : currentUser.role
         }
 
         if (action === 'rename-user') {
@@ -617,8 +567,13 @@ export function renderDesktop(
         if (action === 'delete-user' &&
             !window.confirm('Diesen Benutzer wirklich löschen?')) return
 
-        const message = handleTaskAction(action, index, fields)
+        if (action === 'save-service-config') {
+          fields.config = content.querySelector<HTMLTextAreaElement>(
+            `.service-config[data-index="${index}"]`,
+          )?.value ?? ''
+        }
 
+        const message = handleTaskAction(action, index, fields)
         content.innerHTML = appContent(id, username)
         if (message) {
           const feedback = document.createElement('div')
@@ -652,44 +607,105 @@ export function renderDesktop(
           return
         }
 
-        const fileItem = target.closest<HTMLButtonElement>('.file-item')
-        if (fileItem?.dataset.folder) {
-          showFolder(fileItem.dataset.folder)
+        if (target.closest('.file-new-file')) {
+          const name = window.prompt('Dateiname:')
+          if (name) createSimulationFile(currentFolderRef, name, 'file')
+          showFolder(currentFolderRef, false)
           return
         }
 
+        if (target.closest('.file-new-folder')) {
+          const name = window.prompt('Ordnername:')
+          if (name) createSimulationFile(currentFolderRef, name, 'folder')
+          showFolder(currentFolderRef, false)
+          return
+        }
+
+        const folderItem = target.closest<HTMLButtonElement>('[data-folder]')
+        if (folderItem?.dataset.folder) {
+          showFolder(folderItem.dataset.folder)
+          return
+        }
+
+        const saveButton = target.closest<HTMLButtonElement>('[data-file-save]')
+        if (saveButton) {
+          const ref = saveButton.dataset.fileSave ?? ''
+          const value = content.querySelector<HTMLTextAreaElement>('.file-preview-editor')?.value ?? ''
+          const message = saveSimulationFile(ref, value)
+            ? 'Datei gespeichert.'
+            : 'Datei konnte nicht gespeichert werden. Gerät möglicherweise offline.'
+          const notice = content.querySelector<HTMLElement>('.file-preview-status')
+          if (notice) notice.textContent = message
+          return
+        }
+
+        const deleteButton = target.closest<HTMLButtonElement>('[data-file-delete]')
+        if (deleteButton) {
+          const ref = deleteButton.dataset.fileDelete ?? ''
+          if (moveSimulationFileToTrash(ref)) showFolder(currentFolderRef, false)
+          return
+        }
+
+        const restoreButton = target.closest<HTMLButtonElement>('[data-trash-restore]')
+        if (restoreButton) {
+          restoreSimulationFile(restoreButton.dataset.trashRestore ?? '')
+          showFolder('trash', false)
+          return
+        }
+
+        const permanentButton = target.closest<HTMLButtonElement>('[data-trash-delete]')
+        if (permanentButton) {
+          if (window.confirm('Datei endgültig löschen?')) {
+            permanentlyDeleteSimulationFile(permanentButton.dataset.trashDelete ?? '')
+            showFolder('trash', false)
+          }
+          return
+        }
+
+        const fileItem = target.closest<HTMLButtonElement>('[data-file]')
         if (fileItem?.dataset.file) {
           content.querySelector('.file-preview')?.remove()
-          const name = fileItem.dataset.file
+          const ref = fileItem.dataset.file
+          const file = getSimulationFile(ref)
+          if (!file) return
+
           const preview = document.createElement('section')
           preview.className = 'file-preview'
           const heading = document.createElement('div')
           heading.className = 'file-preview-heading'
           const title = document.createElement('strong')
-          title.textContent = name
+          title.textContent = file.path.split('/').pop() ?? file.path
           const close = document.createElement('button')
           close.type = 'button'
           close.textContent = 'Schließen'
           close.addEventListener('click', () => preview.remove())
-          const body = document.createElement('pre')
-          const accountName = name.endsWith('.account') ? name.slice(0, -8) : ''
-          const account = accountName
-            ? getSimulationUsers().find(item => item.name === accountName)
-            : undefined
-          body.textContent = account
-            ? `Benutzerkonto: ${account.name}\nGruppe: ${account.role}\nStatus: ${account.active ? 'Aktiv' : 'Deaktiviert'}`
-            : (virtualFileContents[name] ?? 'Keine Vorschau verfügbar.')
-          heading.append(title, close)
-          preview.append(heading, body)
-          content.querySelector('.file-main')?.append(preview)
-        }
-        return
-      }
 
-      const navButton = target.closest<HTMLButtonElement>('.settings-sidebar button')
-      if (navButton) {
-        navButton.parentElement?.querySelectorAll('button').forEach(b => b.classList.remove('selected'))
-        navButton.classList.add('selected')
+          const body = document.createElement('textarea')
+          body.className = 'file-preview-editor'
+          body.value = file.content
+          body.spellcheck = false
+          body.setAttribute('aria-label', 'Dateiinhalt bearbeiten')
+
+          const actions = document.createElement('div')
+          actions.className = 'file-preview-actions'
+          const save = document.createElement('button')
+          save.type = 'button'
+          save.className = 'file-preview-save'
+          save.dataset.fileSave = ref
+          save.textContent = 'Speichern'
+          const remove = document.createElement('button')
+          remove.type = 'button'
+          remove.className = 'file-preview-delete'
+          remove.dataset.fileDelete = ref
+          remove.textContent = 'In Papierkorb verschieben'
+          const status = document.createElement('span')
+          status.className = 'file-preview-status'
+          actions.append(save, remove, status)
+          heading.append(title, close)
+          preview.append(heading, body, actions)
+          content.querySelector('.file-main')?.append(preview)
+          return
+        }
       }
     })
 
@@ -718,6 +734,7 @@ export function renderDesktop(
     titlebar.addEventListener('pointercancel', () => dragging = false)
 
     if (id === 'terminal') {
+      const terminalPathLabel = () => '~'
       const output = win.querySelector<HTMLElement>('.terminal-output')!
       const history: string[] = []
       let historyIndex = 0
@@ -728,7 +745,7 @@ export function renderDesktop(
 
         const prompt = document.createElement('span')
         prompt.className = 'terminal-prompt'
-        prompt.textContent = `${username}@nw-srv-01:~$`
+        prompt.textContent = `${username}@ws-admin-001:${terminalPathLabel()}$`
 
         const editor = document.createElement('span')
         editor.className = 'terminal-editor'
@@ -772,56 +789,12 @@ export function renderDesktop(
       }
 
       const executeCommand = (rawCommand: string) => {
-        const [command, ...args] = rawCommand.split(/\s+/)
-        const commands: Record<string, string> = {
-          help: 'Befehle: help, whoami, hostname, ipconfig, systeminfo, ls, pwd, date, clear',
-          whoami: username,
-          hostname: 'WS-ADMIN-001',
-          ipconfig: 'IPv4-Adresse: 192.168.10.25\nSubnetzmaske: 255.255.255.0\nGateway: 192.168.10.1',
-          systeminfo: 'Nordwerk Desktop 1.0\nGerät: WS-ADMIN-001\nRAM: 8 GB (simuliert)',
-          ls: 'Desktop  Dokumente  Downloads  Bilder',
-          pwd: `/home/${username}`,
-          date: new Date().toLocaleString('de-DE'),
-        }
-
-        if (command === 'clear') {
+        const response = executeSimulationCommand(rawCommand, username)
+        if (response === '__CLEAR__') {
           output.innerHTML = ''
           return
         }
-
-        let response = commands[command]
-        if (command === 'uname') response = args.includes('-a')
-          ? 'Linux nw-srv-01 6.8.0-nordwerk x86_64 GNU/Linux'
-          : 'Linux'
-        if (command === 'ip' && args[0] === 'addr') response =
-          '1: lo: <LOOPBACK,UP>\\n    inet 127.0.0.1/8\\n2: eth0: <BROADCAST,MULTICAST,UP>\\n    inet 192.168.10.25/24'
-        if (command === 'ip' && args[0] === 'route') response =
-          'default via 192.168.10.1 dev eth0\\n192.168.10.0/24 dev eth0'
-        if (command === 'systemctl') response = args[0] === 'status'
-          ? '● nordwerk-network.service - Nordwerk Network Service\\n   Active: active (running)\\n   Status: Netzwerkdienst betriebsbereit'
-          : 'Verwendung: systemctl status <dienst>'
-        if (command === 'journalctl') response =
-          'Dec 18 08:42:11 nw-srv-01 systemd[1]: Started Network Service.\\nDec 18 08:43:02 nw-srv-01 sshd[812]: Accepted publickey for admin.\\nDec 18 08:44:17 nw-srv-01 systemd[1]: DNS service is active.'
-        if (command === 'df') response =
-          'Dateisystem      Größe Benutzt Verfügbar Verw% Eingehängt auf\\n/dev/sda1        120G    58G       56G   51% /'
-        if (command === 'free') response =
-          '              Gesamt  Belegt  Frei\\nSpeicher:      8192M   4980M  3212M\\nSwap:          2048M      0M  2048M'
-        if (command === 'uptime') response =
-          ' 08:45:12 up 12 days,  3:21,  2 users,  load average: 0.23, 0.18, 0.12'
-        if (command === 'who') response = 'admin    pts/0    08:12 (192.168.10.40)'
-        if (command === 'cat') response = args[0] === '/etc/hostname'
-          ? 'nw-srv-01'
-          : args[0] === '/etc/os-release'
-            ? 'NAME="Nordwerk Server OS"\\nVERSION="1.0"\\nID=nordwerk'
-            : `cat: ${args[0] ?? 'Datei fehlt'}: Datei nicht gefunden`
-        if (command === 'clear') {
-          output.innerHTML = ''
-          appendPrompt()
-          return
-        }
-        if (command === 'echo') response = args.join(' ')
-        if (!response) response = `Befehl nicht gefunden: ${command}. Verwenden Sie help.`
-
+        if (!response) return
         const result = document.createElement('pre')
         result.className = 'terminal-result'
         result.textContent = response
@@ -861,6 +834,98 @@ export function renderDesktop(
       button.dataset.app as AppId,
       button.classList.contains('pinned-app'),
     ))
+  })
+
+
+  let volumeLevel = 65
+
+  function renderTrayPanel(type: string): void {
+    const net = getSimulationNetwork()
+    if (type === 'network') {
+      trayPanel.innerHTML = `
+        <h3>Netzwerk</h3>
+        <p class="${net.connected ? 'online' : 'offline'}">${net.connected ? 'Verbunden' : 'Keine Verbindung'}</p>
+        <p>Gateway: ${escapeHtml(net.gateway)}</p>
+        <button type="button" data-tray-action="router">${net.routerActive ? 'Router ausschalten' : 'Router einschalten'}</button>
+        <button type="button" data-tray-action="network-app">Netzwerkeinstellungen</button>`
+    } else if (type === 'volume') {
+      trayPanel.innerHTML = `
+        <h3>Lautstärke</h3>
+        <label class="tray-volume-label">Lautstärke
+          <input type="range" min="0" max="100" value="${volumeLevel}" data-volume>
+        </label>
+        <strong>${volumeLevel}%</strong>
+        <p>Die Lautstärke wird in dieser Simulation lokal dargestellt.</p>`
+    } else if (type === 'calendar') {
+      const now = new Date()
+      trayPanel.innerHTML = `
+        <h3>${escapeHtml(now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</h3>
+        <p class="tray-calendar-time">${escapeHtml(now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' }))}</p>
+        <p>Nordwerk Desktop · Systemzeit</p>`
+    } else if (type === 'user') {
+      trayPanel.innerHTML = `
+        <h3>${escapeHtml(username)}</h3>
+        <p>Angemeldet an WS-ADMIN-001</p>
+        <button type="button" data-tray-action="logout">Abmelden</button>`
+    } else {
+      trayPanel.innerHTML = `
+        <h3>Benachrichtigungen</h3>
+        ${getSimulationEvents().slice(0, 6).map(e => `
+          <div class="tray-notification">
+            <strong>${escapeHtml(e.device)} · ${escapeHtml(e.level)}</strong>
+            <p>${escapeHtml(e.message)}</p>
+            <small>${escapeHtml(e.time)}</small>
+          </div>`).join('') || '<p>Keine neuen Ereignisse.</p>'}
+        <button type="button" data-tray-action="events">Ereignisanzeige öffnen</button>`
+    }
+    trayPanel.hidden = false
+  }
+
+  root.addEventListener('click', event => {
+    const target = event.target
+    if (!(target instanceof Element)) return
+
+    const trayButton = target.closest<HTMLButtonElement>('[data-tray]')
+    if (trayButton) {
+      const type = trayButton.dataset.tray ?? 'notifications'
+      if (!trayPanel.hidden && trayPanel.dataset.type === type) {
+        trayPanel.hidden = true
+        trayPanel.dataset.type = ''
+      } else {
+        trayPanel.dataset.type = type
+        renderTrayPanel(type)
+      }
+      closeContextMenu()
+      closeMenu()
+      return
+    }
+
+    const trayAction = target.closest<HTMLButtonElement>('[data-tray-action]')
+    if (trayAction) {
+      const action = trayAction.dataset.trayAction
+      if (action === 'router') {
+        handleTaskAction('toggle-router', -1, { ip: '', dns: '', gateway: '' })
+        renderTrayPanel('network')
+      } else if (action === 'network-app') {
+        trayPanel.hidden = true
+        openApp('network')
+      } else if (action === 'logout') {
+        trayPanel.hidden = true
+        root.querySelector<HTMLButtonElement>('.logout-button')?.click()
+      } else if (action === 'events') {
+        trayPanel.hidden = true
+        openApp('events')
+      }
+    }
+  })
+
+  root.addEventListener('input', event => {
+    const target = event.target
+    if (target instanceof HTMLInputElement && target.matches('[data-volume]')) {
+      volumeLevel = Number(target.value)
+      const label = trayPanel.querySelector('strong')
+      if (label) label.textContent = `${volumeLevel}%`
+    }
   })
 
   startButton.addEventListener('click', () => {
@@ -948,6 +1013,7 @@ export function renderDesktop(
   root.addEventListener('pointerdown', event => {
     const target = event.target as HTMLElement
     if (!target.closest('.context-menu')) closeContextMenu()
+    if (!target.closest('.tray-panel') && !target.closest('[data-tray]')) trayPanel.hidden = true
     if (!menu.hidden && !menu.contains(target) && !startButton.contains(target)) {
       closeMenu()
     }

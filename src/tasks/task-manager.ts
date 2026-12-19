@@ -2,6 +2,7 @@ export interface Task {
   id: string
   title: string
   priority: 'Dringend' | 'Normal'
+  submitter?: string
   description: string
   hints: string[]
 }
@@ -11,6 +12,7 @@ export const tasks: Task[] = [
     id: 'NW-001',
     title: 'Dateiserver-Zugriff gestört',
     priority: 'Dringend',
+    submitter: 'Mara Hoffmann · Buchhaltung',
     description:
       'Mitarbeiter aus der Buchhaltung können ihren Abteilungsordner auf dem Dateiserver nicht öffnen.',
     hints: [
@@ -23,6 +25,7 @@ export const tasks: Task[] = [
     id: 'NW-002',
     title: 'Neuen Mitarbeiter einrichten',
     priority: 'Normal',
+    submitter: 'Personalabteilung',
     description:
       'Ein neuer Mitarbeiter beginnt heute in der Buchhaltung. Er benötigt einen Benutzeraccount und passende Zugriffsrechte.',
     hints: [
@@ -35,6 +38,7 @@ export const tasks: Task[] = [
     id: 'NW-003',
     title: 'Arbeitsplatz ohne Netzwerk',
     priority: 'Normal',
+    submitter: 'Jonas Becker · Vertrieb',
     description:
       'Ein Mitarbeiter kann weder interne Server noch andere Netzwerkdienste erreichen.',
     hints: [
